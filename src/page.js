@@ -73,6 +73,7 @@ const PAGE = `<!DOCTYPE html>
     <a id="gh-app" hidden title="Your GitHub App's own page on GitHub"></a></li>
   <li id="row-discord" class="todo"><span class="mark">○</span><span title="Your own Discord bot, so your apps can read your campaign channel and make its webhooks. Discord has no link that makes a bot for you, so this is the one step by hand; this server does the rest.">Discord</span>
     <span id="dc-name"></span>
+    <button id="dc-again" hidden title="Paste a bot token again, for a new bot or after Reset Token. Setting up again also repeats the application settings and says hello in the bot's servers.">New token</button>
     <a id="dc-invite" class="button" hidden target="_blank" rel="noopener" title="Discord's own page: pick your server and press Authorize. The link already asks for what the bot needs: see channels, read their history, post, and make webhooks. You need Manage Server there.">Add to your server</a></li>
 </ol>
 <section id="dc-setup" hidden>
@@ -133,6 +134,7 @@ function discord(dc) {
   if (!dc) return;
   const row = $('row-discord');
   $('dc-setup').hidden = !!dc.app_id;
+  $('dc-again').hidden = !dc.app_id;
   $('dc-name').textContent = dc.name ? dc.name + (dc.guilds && dc.guilds.length ? ' · in ' + dc.guilds.map((g) => g.name).join(', ') : '') : '';
   const inv = $('dc-invite');
   inv.hidden = !dc.invite;
@@ -222,6 +224,10 @@ document.addEventListener('click', async (e) => {
   if (copy) {
     await navigator.clipboard.writeText($(copy).value);
     say('Copied.', 'ok');
+  }
+  if (e.target.id === 'dc-again') {
+    $('dc-setup').hidden = false;
+    return $('dc-token').focus();
   }
   if (e.target.id === 'dc-save') return setUpDiscord().catch((err) => say(err.message, 'bad'));
   if (e.target.id === 'gh-create') return createGithubApp().catch((err) => say(err.message, 'bad'));
