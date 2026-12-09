@@ -1,0 +1,16 @@
+// The referee's own Hexmarch table server, deployed to their own free Cloudflare account.
+// The KV namespace below has no id on purpose: Cloudflare creates it on the first deploy.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hexmarch-table",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "kv_namespaces": [{ "binding": "TABLE" }],
+  "vars": {
+    // Where the Hexmarch apps live. The setup page only hands the app secret back to an app under this address
+    // (or to one running on this computer, for development). Change it if you host the apps yourself.
+    "APPS": "https://ialdabaoth.github.io/Hexmarch/"
+  }
+}

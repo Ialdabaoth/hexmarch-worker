@@ -1,0 +1,66 @@
+// Hexmarch table server (hexmarch-table/1), a Cloudflare Worker the referee runs under their own free account.
+// CC BY 4.0, E9 / Materia Mundi by Heph (Bakagaijin Productions).
+//
+// It is the referee's hub: the Hexmarch apps ask it for what a web page can't do by itself. Each service is an
+// adapter (Discord today; GitHub, stream overlays and Twitch later), and every call from the referee's apps carries
+// the app secret this Worker handed out when it was claimed.
+//
+// Routes:
+//   GET  /      the setup page (claims the Worker on the first visit)
+//   GET  /api   status, for anyone: {ok, format, version, claimed}
+//   POST /api   the apps' calls: {action, secret, ...} as plain text, so browsers send it without a CORS preflight.
+//               Open: status, claim. With the secret: check, rotate, messages (the Discord backlog).
+import { claim, checkReset, isClaimed, rotate, verify } from './claim.js';
+import { messages } from './discord.js';
+import { setupPage } from './page.js';
+import { FORMAT, VERSION } from './version.js';
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+
+// Actions anyone may call, and actions that need the app secret.
+const OPEN = { status, claim: (q, env, req) => claim(env, req) };
+const OWNER = {
+  check: () => ({ ok: true }),
+  rotate: (q, env) => rotate(env),
+  messages: (q) => messages(q)
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    try {
+      await checkReset(env);
+      if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
+      if (url.pathname === '/' && request.method === 'GET') return setupPage(env, url);
+      if (url.pathname === '/api') {
+        if (request.method === 'GET') return json(await status({}, env));
+        if (request.method === 'POST') return json(await api(request, env));
+      }
+      return json({ ok: false, error: 'not found' }, 404);
+    } catch (err) {
+      return json({ ok: false, error: String((err && err.message) || err) });
+    }
+  }
+};
+
+async function api(request, env) {
+  let q;
+  try {
+    q = JSON.parse((await request.text()) || '{}');
+  } catch {
+    return { ok: false, error: 'the request was not JSON' };
+  }
+  if (!q || typeof q !== 'object') return { ok: false, error: 'the request was not JSON' };
+  if (OPEN[q.action]) return OPEN[q.action](q, env, request);
+  if (!OWNER[q.action]) return { ok: false, error: 'unknown action "' + q.action + '"' };
+  if (!(await verify(env, q.secret))) return { ok: false, error: 'wrong app secret', auth: false };
+  return OWNER[q.action](q, env);
+}
+
+async function status(q, env) {
+  return { ok: true, format: FORMAT, version: VERSION, claimed: await isClaimed(env) };
+}
+
+function json(o, code = 200) {
+  return new Response(JSON.stringify(o), { status: code, headers: { ...CORS, 'Content-Type': 'application/json' } });
+}

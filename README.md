@@ -1,0 +1,50 @@
+# ⬢ Hexmarch table server
+
+Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/) table, running as a Cloudflare Worker under **your own free Cloudflare account**. It does for your Hexmarch apps what a web page can't do by itself. Nobody else runs it, and nobody else can use it.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Ialdabaoth/hexmarch-worker)
+
+## Setting it up
+
+1. Press **Deploy to Cloudflare** above (Scribe's Services step links here too). Sign in to Cloudflare or make a free account, keep the suggested name, and press **Deploy**. Cloudflare copies this template into a new repository on your own GitHub account and creates the storage it needs.
+2. Open your Worker's address (`https://hexmarch-table.<you>.workers.dev`). **The first browser to open it claims it**: it gets the app secret, and every later claim is refused. Open it straight away, from the device you use Scribe on.
+3. Copy the server address and app secret into Scribe, or press **Back to the app** if Scribe sent you.
+
+### If something goes wrong
+
+- **Someone else might have the secret:** press **New secret** on the setup page. The old one stops working at once.
+- **The page says "already claimed" and it wasn't you, or you lost the secret:** in the Cloudflare dashboard, open this Worker › Settings › Variables and Secrets, add a variable `RESET` with any new value, and Deploy. Open the setup page again to claim it. Use a different value for each later reset.
+
+## What it does today
+
+| Service | What | Since |
+| --- | --- | --- |
+| Discord | Reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. Your bot token comes with each request and is never stored. | 0.1.0 |
+
+Coming, in order: your own GitHub App so Scribe publishes without a pasted key (Scribe gets keys that die within the hour); Discord set up from one pasted bot token; a stream overlay page; Twitch.
+
+## For the apps: `hexmarch-table/1`
+
+`GET /api` answers anyone with `{ok, format, version, claimed}`. Everything else is a `POST /api` with a plain-text JSON body (so browsers send it without a CORS preflight):
+
+| Action | Needs `secret` | Body | Answer |
+| --- | --- | --- | --- |
+| `status` | no | | `{ok, format, version, claimed}` |
+| `claim` | no | | `{ok, secret}` the first time, then `{ok: false}` |
+| `check` | yes | | `{ok: true}`, or `{ok: false, auth: false}` for a wrong secret |
+| `rotate` | yes | | `{ok, secret}`: the new secret |
+| `messages` | yes | `{token, channels: [{id, after?}]}` | `{ok, posts: [{id, channel_id, content, attachments}]}`, oldest first per channel |
+
+An app may send the referee to `/?return=<its address>`; if the address is under `APPS` (in `wrangler.jsonc`) or on `localhost`, the setup page offers **Back to the app**, which opens `<address>#table=<server address>&secret=<app secret>`.
+
+## Developing
+
+```sh
+npm install
+npm test          # node's own test runner, no Cloudflare account needed
+npx wrangler dev  # the Worker and its setup page on http://localhost:8787
+```
+
+## Licence
+
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit: "E9 / Materia Mundi by Heph (Bakagaijin Productions), CC BY 4.0".
