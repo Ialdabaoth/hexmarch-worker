@@ -108,7 +108,7 @@ test('backlog reader pages through Discord after the cursor', async () => {
     const start = Number(BigInt(after) - 100000000000000000n) + 1;
     return new Response(JSON.stringify(page(start, start < 150 ? 100 : 7).reverse()), { status: 200 });
   };
-  const r = await messages({ token: 'a.b.c', channels: [{ id: '200000000000000000', after: '100000000000000000' }] }, f);
+  const r = await messages({ token: 'a.b.c', channels: [{ id: '200000000000000000', after: '100000000000000000' }] }, env(), f);
   assert.equal(r.ok, true);
   assert.equal(r.posts.length, 207);
   assert.equal(calls.length, 3);
@@ -116,6 +116,6 @@ test('backlog reader pages through Discord after the cursor', async () => {
 
 test('backlog reader explains Discord refusals', async () => {
   const f = async () => new Response(JSON.stringify({ code: 50001, message: 'Missing Access' }), { status: 403 });
-  await assert.rejects(messages({ token: 'a.b.c', channels: [{ id: '200000000000000000' }] }, f), /Missing Access/);
-  await assert.rejects(messages({ token: 'nope', channels: [] }), /no bot token/);
+  await assert.rejects(messages({ token: 'a.b.c', channels: [{ id: '200000000000000000' }] }, env(), f), /Missing Access/);
+  await assert.rejects(messages({ token: 'nope', channels: [] }, env()), /no bot token/);
 });

@@ -19,10 +19,10 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 
 | Service | What | Since |
 | --- | --- | --- |
-| Discord | Reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. Your bot token comes with each request and is never stored. | 0.1.0 |
+| Discord | **Paste your bot's token once** on the setup page (Discord has no link that makes a bot, so making the application and pressing Reset Token is the one step by hand). The server keeps the token and sets the application up: description, picture, the Message Content switch, and its interactions address. It then gives you an **Add to your server** link that already asks for the right permissions (see channels, read history, post, manage webhooks), lists the channels the bot sees, and makes webhooks for your campaign and parties. It also reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. | 0.1.0 |
 | GitHub | **Create my GitHub App** on the setup page makes a GitHub App of your own in one click (GitHub's form comes prefilled; press Create, then pick your campaign repo). Its key stays on this server. Scribe asks for a publish key when it publishes: GitHub expires it within the hour, and it can only change files in that one repo. | 0.1.0 |
 
-Coming, in order: Discord set up from one pasted bot token; a stream overlay page; Twitch.
+Coming, in order: slash commands and roll buttons; a stream overlay page; Twitch.
 
 ## For the apps: `hexmarch-table/1`
 
@@ -34,12 +34,17 @@ Coming, in order: Discord set up from one pasted bot token; a stream overlay pag
 | `claim` | no | | `{ok, secret}` the first time, then `{ok: false}` |
 | `check` | yes | | `{ok: true}`, or `{ok: false, auth: false}` for a wrong secret |
 | `rotate` | yes | | `{ok, secret}`: the new secret |
-| `messages` | yes | `{token, channels: [{id, after?}]}` | `{ok, posts: [{id, channel_id, content, attachments}]}`, oldest first per channel |
+| `messages` | yes | `{token?, channels: [{id, after?}]}` (the kept bot token when none is sent) | `{ok, posts: [{id, channel_id, content, attachments}]}`, oldest first per channel |
 | `github-start` | yes | | `{ok, action, manifest}`: post `manifest` as a form field to `action` (the setup page does this) |
 | `github-token` | yes | `{repo: "owner/name"}` | `{ok, token, expires_at, repo}`; or `{ok: false, install_url}` if the app may not write there yet |
 | `github-repos` | yes | | `{ok, repos: [{full_name, private, pages}], install_url}` |
 
-`check` also answers `github: {ready, slug, html_url, install_url}`. GitHub sends the referee back to `/github/created` and `/github/installed` while the app is made.
+| `discord-setup` | yes | `{token}` | `{ok, name, app_id, invite, warnings}` |
+| `discord-forget` | yes | | `{ok}`: the kept bot token is deleted |
+| `discord-channels` | yes | | `{ok, channels: [{guild, guild_name, id, name}]}` |
+| `discord-webhook` | yes | `{channel, name?}` | `{ok, url}`: a new webhook in that channel |
+
+`check` also answers `github: {ready, slug, html_url, install_url}` and `discord: {ready, name, app_id, invite, guilds}`. `POST /discord` is the application's interactions address: it answers Discord's signed check and refuses anything unsigned. GitHub sends the referee back to `/github/created` and `/github/installed` while the app is made.
 
 An app may send the referee to `/?return=<its address>`; if the address is under `APPS` (in `wrangler.jsonc`) or on `localhost`, the setup page offers **Back to the app**, which opens `<address>#table=<server address>&secret=<app secret>`.
 
@@ -52,5 +57,7 @@ npx wrangler dev  # the Worker and its setup page on http://localhost:8787
 ```
 
 ## Licence
+
+The bot's picture is the Hexmarch Launcher icon (`icons/png/launcher-512.png` in Ialdabaoth/Hexmarch), CC BY 4.0.
 
 CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit: "E9 / Materia Mundi by Heph (Bakagaijin Productions), CC BY 4.0".

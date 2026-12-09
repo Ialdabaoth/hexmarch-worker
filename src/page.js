@@ -44,6 +44,8 @@ const PAGE = `<!DOCTYPE html>
   .sub { color: var(--muted); margin-top: 0; }
   ol { list-style: none; padding: 0; }
   li { display: flex; gap: .6rem; align-items: baseline; padding: .55rem 0; border-bottom: 1px solid #8884; }
+  ol.steps { list-style: decimal; padding-left: 1.4rem; } ol.steps li { display: list-item; border: 0; padding: .3rem 0; }
+  #dc-name { color: var(--muted); }
   li button, li a.button { margin-left: auto; font-size: .9rem; padding: .2rem .6rem; }
   li .mark { width: 1.2rem; text-align: center; }
   li.done .mark { color: var(--ok); } li.todo { color: var(--muted); } li button, li a.button { color: CanvasText; } li.bad .mark { color: var(--bad); }
@@ -69,8 +71,18 @@ const PAGE = `<!DOCTYPE html>
     <button id="gh-create" hidden title="Opens GitHub with the app already filled in. Press Create GitHub App there, then pick your campaign repo.">Create my GitHub App</button>
     <a id="gh-install" class="button" hidden target="_self" title="Pick which repos your GitHub App may write to: your campaign repo, at least">Pick repos</a>
     <a id="gh-app" hidden title="Your GitHub App's own page on GitHub"></a></li>
-  <li class="todo"><span class="mark">○</span><span title="Coming after GitHub: paste your Discord bot's token once and this server sets up the rest.">Discord</span></li>
+  <li id="row-discord" class="todo"><span class="mark">○</span><span title="Your own Discord bot, so your apps can read your campaign channel and make its webhooks. Discord has no link that makes a bot for you, so this is the one step by hand; this server does the rest.">Discord</span>
+    <span id="dc-name"></span>
+    <a id="dc-invite" class="button" hidden target="_blank" rel="noopener" title="Discord's own page: pick your server and press Authorize. The link already asks for what the bot needs: see channels, read their history, post, and make webhooks. You need Manage Server there.">Add to your server</a></li>
 </ol>
+<section id="dc-setup" hidden>
+  <ol class="steps">
+    <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and press <b title="Top right. Name it after your table, for example Kells Table; your players see this name.">New Application</b>. Name it, tick the box, press Create.</li>
+    <li>In the menu on the left pick <b>Bot</b>, press <b title="Discord may ask for your password or a two-factor code. It shows the token only once; if you lose it, reset it again.">Reset Token</b>, then <b>Copy</b>.</li>
+    <li>Paste it here. This server keeps it; it never goes back to your devices.
+      <div class="row"><input id="dc-token" type="password" placeholder="the bot's token" autocomplete="off" aria-label="Bot token"><button id="dc-save" title="This server checks the token with Discord, then sets your application up: description, picture, the Message Content switch and its interactions address.">Set up</button></div></li>
+  </ol>
+</section>
 
 <section id="keys" hidden>
   <label title="Your apps call this address. Scribe fills it in for you when you go back to it.">Server address</label>
@@ -117,6 +129,31 @@ function github(gh) {
   row.querySelector('.mark').textContent = gh.ready ? '✓' : '○';
 }
 
+function discord(dc) {
+  if (!dc) return;
+  const row = $('row-discord');
+  $('dc-setup').hidden = !!dc.app_id;
+  $('dc-name').textContent = dc.name ? dc.name + (dc.guilds && dc.guilds.length ? ' · in ' + dc.guilds.map((g) => g.name).join(', ') : '') : '';
+  const inv = $('dc-invite');
+  inv.hidden = !dc.invite;
+  if (dc.invite) inv.href = dc.invite;
+  if (dc.ready) inv.textContent = 'Add to another server';
+  row.className = dc.ready ? 'done' : dc.error ? 'bad' : 'todo';
+  row.querySelector('.mark').textContent = dc.ready ? '✓' : dc.error ? '✗' : '○';
+  if (dc.error) $('dc-setup').hidden = false;
+}
+
+async function setUpDiscord() {
+  const token = $('dc-token').value.trim();
+  if (!token) return say('Paste the bot token first.', 'bad');
+  say('Setting up your Discord application…');
+  const r = await call({ action: 'discord-setup', secret: localStorage.getItem(KEY), token });
+  if (!r.ok) return say('Discord: ' + r.error, 'bad');
+  $('dc-token').value = '';
+  discord({ app_id: r.app_id, name: r.name, invite: r.invite });
+  say((r.warnings.length ? r.warnings.join(' ') + ' ' : 'Your bot ' + r.name + ' is set up. ') + 'Now press Add to your server, pick your server and Authorize, then come back to this page.', r.warnings.length ? '' : 'ok');
+}
+
 // GitHub wants the app's manifest as a form post, so the page builds one and sends it.
 async function createGithubApp() {
   const r = await call({ action: 'github-start', secret: localStorage.getItem(KEY) });
@@ -159,6 +196,7 @@ async function start() {
     if (!r.ok) return say(r.error, 'bad');
     claimed(r.secret);
     github({ ready: false });
+    discord({ ready: false });
     return say('This server is yours now. ' + (BACK ? 'Go back to the app to finish.' : 'Copy the address and app secret into your Hexmarch app.'), 'ok');
   }
   if (mine) {
@@ -166,6 +204,7 @@ async function start() {
     if (r.ok) {
       claimed(mine);
       github(r.github);
+      discord(r.discord);
       if (hash.get('github-error')) return say('GitHub: ' + hash.get('github-error'), 'bad');
       if (hash.get('github') === 'ready') return say('Your GitHub App is ready. Scribe can now publish to the repos you picked.', 'ok');
       return say('This server is yours, and this browser holds its app secret.', 'ok');
@@ -183,6 +222,7 @@ document.addEventListener('click', async (e) => {
     await navigator.clipboard.writeText($(copy).value);
     say('Copied.', 'ok');
   }
+  if (e.target.id === 'dc-save') return setUpDiscord().catch((err) => say(err.message, 'bad'));
   if (e.target.id === 'gh-create') return createGithubApp().catch((err) => say(err.message, 'bad'));
   if (e.target.id === 'show') {
     const s = $('secret');
@@ -205,6 +245,17 @@ document.addEventListener('click', async (e) => {
 });
 
 start().catch((err) => say('Could not reach this server: ' + err.message, 'bad'));
+
+// Back from Discord's or GitHub's page: look again.
+addEventListener('focus', async () => {
+  const mine = localStorage.getItem(KEY);
+  if (!mine || $('keys').hidden) return;
+  const r = await call({ action: 'check', secret: mine }).catch(() => null);
+  if (r && r.ok) {
+    github(r.github);
+    discord(r.discord);
+  }
+});
 </script>
 </body>
 </html>

@@ -9,11 +9,13 @@
 //   GET  /      the setup page (claims the Worker on the first visit)
 //   GET  /api   status, for anyone: {ok, format, version, claimed}
 //   GET  /github/created, /github/installed   where GitHub sends the referee back while making their GitHub App
+//   POST /discord   Discord's signed calls (its check of the interactions address; commands and buttons later)
 //   POST /api   the apps' calls: {action, secret, ...} as plain text, so browsers send it without a CORS preflight.
 //               Open: status, claim. With the secret: check, rotate, messages (the Discord backlog),
-//               github-start, github-token (Scribe's 1-hour publish key), github-repos.
+//               github-start, github-token (Scribe's 1-hour publish key), github-repos,
+//               discord-setup, discord-forget, discord-channels, discord-webhook.
 import { claim, checkReset, isClaimed, rotate, verify } from './claim.js';
-import { messages } from './discord.js';
+import { discordChannels, discordForget, discordSetup, discordStatus, discordWebhook, interactions, messages } from './discord.js';
 import { githubCreated, githubInstalled, githubRepos, githubStart, githubStatus, githubToken } from './github.js';
 import { setupPage } from './page.js';
 import { FORMAT, VERSION } from './version.js';
@@ -23,9 +25,13 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 // Actions anyone may call, and actions that need the app secret.
 const OPEN = { status, claim: (q, env, req) => claim(env, req) };
 const OWNER = {
-  check: async (q, env) => ({ ok: true, github: await githubStatus(env) }),
+  check: async (q, env) => ({ ok: true, github: await githubStatus(env), discord: await discordStatus(env) }),
   rotate: (q, env) => rotate(env),
-  messages: (q) => messages(q),
+  messages: (q, env) => messages(q, env),
+  'discord-setup': (q, env, req) => discordSetup(q, env, new URL(req.url).origin),
+  'discord-forget': (q, env) => discordForget(env),
+  'discord-channels': (q, env) => discordChannels(q, env),
+  'discord-webhook': (q, env) => discordWebhook(q, env),
   'github-start': (q, env, req) => githubStart(env, new URL(req.url).origin),
   'github-token': (q, env) => githubToken(q, env),
   'github-repos': (q, env) => githubRepos(q, env)
@@ -42,6 +48,7 @@ export default {
         if (url.pathname === '/github/created') return githubCreated(env, url);
         if (url.pathname === '/github/installed') return githubInstalled(env, url);
       }
+      if (url.pathname === '/discord' && request.method === 'POST') return interactions(request, env);
       if (url.pathname === '/api') {
         if (request.method === 'GET') return json(await status({}, env));
         if (request.method === 'POST') return json(await api(request, env));
