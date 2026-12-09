@@ -10,12 +10,13 @@
 //   GET  /api   status, for anyone: {ok, format, version, claimed}
 //   GET  /github/created, /github/installed   where GitHub sends the referee back while making their GitHub App
 //   POST /discord   Discord's signed calls (its check of the interactions address; commands and buttons later)
+//   POST /discord/events   Discord's signed webhook events: the bot added to a server says hello there
 //   POST /api   the apps' calls: {action, secret, ...} as plain text, so browsers send it without a CORS preflight.
 //               Open: status, claim. With the secret: check, rotate, messages (the Discord backlog),
 //               github-start, github-token (Scribe's 1-hour publish key), github-repos,
 //               discord-setup, discord-forget, discord-channels, discord-webhook.
 import { claim, checkReset, isClaimed, rotate, verify } from './claim.js';
-import { discordChannels, discordForget, discordSetup, discordStatus, discordWebhook, interactions, messages } from './discord.js';
+import { discordChannels, discordForget, discordSetup, discordStatus, discordWebhook, events, interactions, messages } from './discord.js';
 import { githubCreated, githubInstalled, githubRepos, githubStart, githubStatus, githubToken } from './github.js';
 import { setupPage } from './page.js';
 import { FORMAT, VERSION } from './version.js';
@@ -38,7 +39,7 @@ const OWNER = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
       await checkReset(env);
@@ -49,6 +50,7 @@ export default {
         if (url.pathname === '/github/installed') return githubInstalled(env, url);
       }
       if (url.pathname === '/discord' && request.method === 'POST') return interactions(request, env);
+      if (url.pathname === '/discord/events' && request.method === 'POST') return events(request, env, ctx);
       if (url.pathname === '/api') {
         if (request.method === 'GET') return json(await status({}, env));
         if (request.method === 'POST') return json(await api(request, env));

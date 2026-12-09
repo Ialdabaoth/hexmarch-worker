@@ -19,7 +19,7 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 
 | Service | What | Since |
 | --- | --- | --- |
-| Discord | **Paste your bot's token once** on the setup page (Discord has no link that makes a bot, so making the application and pressing Reset Token is the one step by hand). The server keeps the token and sets the application up: description, picture, the Message Content switch, and its interactions address. It then gives you an **Add to your server** link that already asks for the right permissions (see channels, read history, post, manage webhooks), lists the channels the bot sees, and makes webhooks for your campaign and parties. It also reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. | 0.1.0 |
+| Discord | **Paste your bot's token once** on the setup page (Discord has no link that makes a bot, so making the application and pressing Reset Token is the one step by hand). The server keeps the token and sets the application up: description, picture, the Message Content switch, and its interactions address. It then gives you an **Add to your server** link that already asks for the right permissions (see channels, read history, post, manage webhooks), lists the channels the bot sees, and makes webhooks for your campaign and parties. The bot says hello when it arrives in a server (Discord tells the server through its webhook events), and in the servers it is already in when you set it up, so you can see both ends working. It also reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. | 0.1.0 |
 | GitHub | **Create my GitHub App** on the setup page makes a GitHub App of your own in one click (GitHub's form comes prefilled; press Create, then pick your campaign repo). Its key stays on this server. Scribe asks for a publish key when it publishes: GitHub expires it within the hour, and it can only change files in that one repo. | 0.1.0 |
 
 Coming, in order: slash commands and roll buttons; a stream overlay page; Twitch.
@@ -44,7 +44,7 @@ Coming, in order: slash commands and roll buttons; a stream overlay page; Twitch
 | `discord-channels` | yes | | `{ok, channels: [{guild, guild_name, id, name}]}` |
 | `discord-webhook` | yes | `{channel, name?}` | `{ok, url}`: a new webhook in that channel |
 
-`check` also answers `github: {ready, slug, html_url, install_url}` and `discord: {ready, name, app_id, invite, guilds}`. `POST /discord` is the application's interactions address: it answers Discord's signed check and refuses anything unsigned. GitHub sends the referee back to `/github/created` and `/github/installed` while the app is made.
+`check` also answers `github: {ready, slug, html_url, install_url}` and `discord: {ready, name, app_id, invite, guilds}`. `POST /discord` is the application's interactions address: it answers Discord's signed check and refuses anything unsigned. `POST /discord/events` takes Discord's signed webhook events (`APPLICATION_AUTHORIZED`: the bot posts its hello). GitHub sends the referee back to `/github/created` and `/github/installed` while the app is made.
 
 An app may send the referee to `/?return=<its address>`; if the address is under `APPS` (in `wrangler.jsonc`) or on `localhost`, the setup page offers **Back to the app**, which opens `<address>#table=<server address>&secret=<app secret>`.
 

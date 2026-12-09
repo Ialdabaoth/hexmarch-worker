@@ -65,12 +65,60 @@ export async function discordSetup(q, env, origin, f = fetch) {
   if (!app.icon) patch.icon = ICON;
   const p = await call(token, 'PATCH', '/applications/@me', patch, f);
   if (p.status !== 200) warnings.push('Discord would not update the application (' + p.status + '): ' + said(p.text) + '. Turn on Message Content Intent on the Bot page by hand.');
+  // Discord tells /discord/events when someone adds the bot to a server, so it can say hello there. Its own call, so
+  // a refusal here doesn't undo the settings above.
+  const ev = await call(token, 'PATCH', '/applications/@me', { event_webhooks_url: origin + '/discord/events', event_webhooks_status: 2, event_webhooks_types: ['APPLICATION_AUTHORIZED'] }, f);
+  if (ev.status !== 200) warnings.push("Discord would not send this server its 'added to a server' events (" + ev.status + '), so the bot will only say hello in servers it is already in.');
   const bot = await call(token, 'GET', '/users/@me', null, f);
   if (bot.status === 200 && !bot.json.avatar) {
     const a = await call(token, 'PATCH', '/users/@me', { avatar: ICON }, f);
     if (a.status !== 200) warnings.push("Discord would not set the bot's picture (" + a.status + '); it can wait.');
   }
-  return { ok: true, name: app.name, app_id: app.id, invite: inviteLink(app.id), warnings };
+  // Already in servers (a bot made earlier): say hello there now, so the referee sees both ends working.
+  const g = await call(token, 'GET', '/users/@me/guilds', null, f);
+  const greeted = [];
+  if (g.status === 200) for (const guild of g.json.slice(0, 5)) if (await hello(token, guild.id, null, f)) greeted.push(guild.name);
+  return { ok: true, name: app.name, app_id: app.id, invite: inviteLink(app.id), warnings, greeted };
+}
+
+// The bot's first words in a server: in its system channel (where Discord announces new members), or else the first
+// text channel that lets it post. True if it posted.
+export const HELLO = '⬢ Hexmarch is connected. This bot now works for your Hexmarch table: your apps can read this server\'s channels and make webhooks in them.';
+export async function hello(token, guildId, systemChannel, f = fetch) {
+  if (!ID.test(guildId || '')) return false;
+  const tried = [];
+  if (ID.test(systemChannel || '')) tried.push(systemChannel);
+  else {
+    const c = await call(token, 'GET', '/guilds/' + guildId + '/channels', null, f);
+    if (c.status === 200) {
+      const g = await call(token, 'GET', '/guilds/' + guildId, null, f);
+      if (g.status === 200 && ID.test(g.json.system_channel_id || '')) tried.push(g.json.system_channel_id);
+      for (const ch of c.json.filter((x) => x.type === 0).sort((a, b) => a.position - b.position)) if (!tried.includes(ch.id)) tried.push(ch.id);
+    }
+  }
+  for (const id of tried.slice(0, 5)) {
+    const r = await call(token, 'POST', '/channels/' + id + '/messages', { content: HELLO, allowed_mentions: { parse: [] } }, f);
+    if (r.status === 200) return true;
+  }
+  return false;
+}
+
+// Discord's webhook events (/discord/events), signed like interactions. Answered at once with 204; the hello is
+// posted after, through waitUntil.
+export async function events(request, env, ctx, f = fetch) {
+  const d = await stored(env);
+  const sig = request.headers.get('X-Signature-Ed25519') || '';
+  const ts = request.headers.get('X-Signature-Timestamp') || '';
+  const body = await request.text();
+  if (!d || !d.verify_key || !(await signed(d.verify_key, sig, ts, body))) return new Response('bad signature', { status: 401 });
+  const e = JSON.parse(body);
+  const ev = e.event || {};
+  if (e.type === 1 && ev.type === 'APPLICATION_AUTHORIZED' && ev.data && ev.data.guild) {
+    const job = hello(d.token, ev.data.guild.id, ev.data.guild.system_channel_id, f);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job);
+    else await job;
+  }
+  return new Response(null, { status: 204 });
 }
 
 // For the setup page and the apps: is a bot set up, and which servers is it in?

@@ -72,7 +72,7 @@ test("a refused PATCH is a warning, so the referee can still invite the bot", as
   });
   const r = await discordSetup({ token: TOKEN }, env, 'https://t.workers.dev', f);
   assert.equal(r.ok, true);
-  assert.equal(r.warnings.length, 1);
+  assert.equal(r.warnings.length, 2); // the settings, and the events address
   assert.match(r.warnings[0], /Message Content Intent/);
 });
 
@@ -113,4 +113,41 @@ test('makes a webhook in the picked channel, and says when Manage Webhooks is mi
   assert.deepEqual(calls[0].body, { name: 'Kells: party 1' });
   const { f: no } = discord({ 'POST /channels/200000000000000000/webhooks': [403, { code: 50013, message: 'Missing Permissions' }] });
   await assert.rejects(discordWebhook({ channel: '200000000000000000' }, env, no), /Manage Webhooks/);
+});
+
+test("setup says hello in servers the bot is already in, and asks Discord for 'added to a server' events", async () => {
+  const env = { TABLE: kv() };
+  const { f, calls } = discord({
+    'GET /applications/@me': [200, { id: '111111111111111111', name: 'T', verify_key: VERIFY, flags: 0, icon: 'x' }],
+    'PATCH /applications/@me': [200, {}],
+    'GET /users/@me': [200, { avatar: 'a' }],
+    'GET /users/@me/guilds': [200, [{ id: '400000000000000000', name: 'New RPG Playtest' }]],
+    'GET /guilds/400000000000000000/channels': [200, [{ id: '500000000000000002', type: 0, position: 2 }, { id: '500000000000000001', type: 0, position: 1 }, { id: '500000000000000009', type: 2, position: 0 }]],
+    'GET /guilds/400000000000000000': [200, { system_channel_id: null }],
+    'POST /channels/500000000000000001/messages': [403, { code: 50013 }],
+    'POST /channels/500000000000000002/messages': [200, { id: '1' }]
+  });
+  const r = await discordSetup({ token: TOKEN }, env, 'https://t.workers.dev', f);
+  assert.deepEqual(r.greeted, ['New RPG Playtest']);
+  const evPatch = calls.filter((c) => c.method === 'PATCH')[1].body;
+  assert.deepEqual(evPatch, { event_webhooks_url: 'https://t.workers.dev/discord/events', event_webhooks_status: 2, event_webhooks_types: ['APPLICATION_AUTHORIZED'] });
+  const posts = calls.filter((c) => c.method === 'POST').map((c) => c.path);
+  assert.deepEqual(posts, ['/channels/500000000000000001/messages', '/channels/500000000000000002/messages']);
+});
+
+test('the bot says hello when Discord reports it was added to a server', async () => {
+  const env = { TABLE: kv() };
+  await env.TABLE.put('discord', JSON.stringify({ token: TOKEN, app_id: '1', verify_key: VERIFY }));
+  const ping = await worker.fetch(new Request((await signedRequest('{"version":1,"type":0}')).url + '/events', { method: 'POST', body: '{"version":1,"type":0}', headers: (await signedRequest('{"version":1,"type":0}')).headers }), env, {});
+  assert.equal(ping.status, 204);
+  const { f, calls } = discord({ 'POST /channels/600000000000000000/messages': [200, { id: '1' }] });
+  const body = JSON.stringify({ version: 1, type: 1, event: { type: 'APPLICATION_AUTHORIZED', data: { integration_type: 0, guild: { id: '400000000000000000', system_channel_id: '600000000000000000' } } } });
+  const { events } = await import('../src/discord.js');
+  const req = await signedRequest(body);
+  const r = await events(new Request('https://t.workers.dev/discord/events', { method: 'POST', body, headers: req.headers }), env, null, f);
+  assert.equal(r.status, 204);
+  assert.equal(calls[0].path, '/channels/600000000000000000/messages');
+  assert.match(calls[0].body.content, /Hexmarch is connected/);
+  const bad = await events(new Request('https://t.workers.dev/discord/events', { method: 'POST', body }), env, null, f);
+  assert.equal(bad.status, 401);
 });

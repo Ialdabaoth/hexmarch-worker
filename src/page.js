@@ -151,7 +151,8 @@ async function setUpDiscord() {
   if (!r.ok) return say('Discord: ' + r.error, 'bad');
   $('dc-token').value = '';
   discord({ app_id: r.app_id, name: r.name, invite: r.invite });
-  say((r.warnings.length ? r.warnings.join(' ') + ' ' : 'Your bot ' + r.name + ' is set up. ') + 'Now press Add to your server, pick your server and Authorize, then come back to this page.', r.warnings.length ? '' : 'ok');
+  const hi = r.greeted && r.greeted.length ? 'It said hello in ' + r.greeted.join(', ') + '. ' : '';
+  say((r.warnings.length ? r.warnings.join(' ') + ' ' : 'Your bot ' + r.name + ' is set up. ') + hi + 'Press Add to your server, pick your server and Authorize: the bot says hello there when it arrives. Then come back to this page.', r.warnings.length ? '' : 'ok');
 }
 
 // GitHub wants the app's manifest as a form post, so the page builds one and sends it.
