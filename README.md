@@ -20,8 +20,9 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 | Service | What | Since |
 | --- | --- | --- |
 | Discord | Reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. Your bot token comes with each request and is never stored. | 0.1.0 |
+| GitHub | **Create my GitHub App** on the setup page makes a GitHub App of your own in one click (GitHub's form comes prefilled; press Create, then pick your campaign repo). Its key stays on this server. Scribe asks for a publish key when it publishes: GitHub expires it within the hour, and it can only change files in that one repo. | 0.1.0 |
 
-Coming, in order: your own GitHub App so Scribe publishes without a pasted key (Scribe gets keys that die within the hour); Discord set up from one pasted bot token; a stream overlay page; Twitch.
+Coming, in order: Discord set up from one pasted bot token; a stream overlay page; Twitch.
 
 ## For the apps: `hexmarch-table/1`
 
@@ -34,6 +35,11 @@ Coming, in order: your own GitHub App so Scribe publishes without a pasted key (
 | `check` | yes | | `{ok: true}`, or `{ok: false, auth: false}` for a wrong secret |
 | `rotate` | yes | | `{ok, secret}`: the new secret |
 | `messages` | yes | `{token, channels: [{id, after?}]}` | `{ok, posts: [{id, channel_id, content, attachments}]}`, oldest first per channel |
+| `github-start` | yes | | `{ok, action, manifest}`: post `manifest` as a form field to `action` (the setup page does this) |
+| `github-token` | yes | `{repo: "owner/name"}` | `{ok, token, expires_at, repo}`; or `{ok: false, install_url}` if the app may not write there yet |
+| `github-repos` | yes | | `{ok, repos: [{full_name, private, pages}], install_url}` |
+
+`check` also answers `github: {ready, slug, html_url, install_url}`. GitHub sends the referee back to `/github/created` and `/github/installed` while the app is made.
 
 An app may send the referee to `/?return=<its address>`; if the address is under `APPS` (in `wrangler.jsonc`) or on `localhost`, the setup page offers **Back to the app**, which opens `<address>#table=<server address>&secret=<app secret>`.
 

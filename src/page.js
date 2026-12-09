@@ -25,7 +25,7 @@ export function setupPage(env, url) {
       'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer',
       'X-Frame-Options': 'DENY',
-      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action https://github.com; frame-ancestors 'none'"
     }
   });
 }
@@ -44,8 +44,9 @@ const PAGE = `<!DOCTYPE html>
   .sub { color: var(--muted); margin-top: 0; }
   ol { list-style: none; padding: 0; }
   li { display: flex; gap: .6rem; align-items: baseline; padding: .55rem 0; border-bottom: 1px solid #8884; }
+  li button, li a.button { margin-left: auto; font-size: .9rem; padding: .2rem .6rem; }
   li .mark { width: 1.2rem; text-align: center; }
-  li.done .mark { color: var(--ok); } li.todo { color: var(--muted); } li.bad .mark { color: var(--bad); }
+  li.done .mark { color: var(--ok); } li.todo { color: var(--muted); } li button, li a.button { color: CanvasText; } li.bad .mark { color: var(--bad); }
   #status { padding: .6rem .8rem; border-radius: 6px; background: #8882; margin: 1rem 0; }
   #status.bad { background: #c6282822; } #status.ok { background: #2e7d3222; }
   .row { display: flex; gap: .4rem; margin: .4rem 0; }
@@ -64,7 +65,10 @@ const PAGE = `<!DOCTYPE html>
 
 <ol>
   <li id="row-claim" class="todo"><span class="mark">○</span><span title="The first browser to open this page gets the app secret. Your Hexmarch apps send it with every request, so nobody else can use this server.">Claimed by this browser</span></li>
-  <li class="todo"><span class="mark">○</span><span title="Coming next: a GitHub App of your own, so Scribe can publish without you pasting a key.">GitHub</span></li>
+  <li id="row-github" class="todo"><span class="mark">○</span><span title="A GitHub App of your own, so Scribe publishes your campaign without you pasting a key. Its key stays on this server; Scribe gets keys that die within the hour and can only change files in the repos you pick.">GitHub</span>
+    <button id="gh-create" hidden title="Opens GitHub with the app already filled in. Press Create GitHub App there, then pick your campaign repo.">Create my GitHub App</button>
+    <a id="gh-install" class="button" hidden target="_self" title="Pick which repos your GitHub App may write to: your campaign repo, at least">Pick repos</a>
+    <a id="gh-app" hidden title="Your GitHub App's own page on GitHub"></a></li>
   <li class="todo"><span class="mark">○</span><span title="Coming after GitHub: paste your Discord bot's token once and this server sets up the rest.">Discord</span></li>
 </ol>
 
@@ -97,6 +101,38 @@ async function call(body) {
   return res.json();
 }
 
+function github(gh) {
+  if (!gh) return;
+  const row = $('row-github');
+  $('gh-create').hidden = !!gh.slug;
+  $('gh-install').hidden = !gh.slug;
+  if (gh.install_url) $('gh-install').href = gh.install_url;
+  if (gh.slug) {
+    const a = $('gh-app');
+    a.href = gh.html_url || 'https://github.com/apps/' + gh.slug;
+    a.textContent = gh.slug;
+    a.hidden = false;
+  }
+  row.className = gh.ready ? 'done' : 'todo';
+  row.querySelector('.mark').textContent = gh.ready ? '✓' : '○';
+}
+
+// GitHub wants the app's manifest as a form post, so the page builds one and sends it.
+async function createGithubApp() {
+  const r = await call({ action: 'github-start', secret: localStorage.getItem(KEY) });
+  if (!r.ok) return say(r.error, 'bad');
+  const form = document.createElement('form');
+  form.method = 'post';
+  form.action = r.action;
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = 'manifest';
+  input.value = JSON.stringify(r.manifest);
+  form.appendChild(input);
+  document.body.appendChild(form);
+  form.submit();
+}
+
 function claimed(secret) {
   localStorage.setItem(KEY, secret);
   const row = $('row-claim');
@@ -113,6 +149,8 @@ function claimed(secret) {
 }
 
 async function start() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);
   const st = await (await fetch('/api')).json();
   $('version').textContent = 'version ' + st.version;
   const mine = localStorage.getItem(KEY);
@@ -120,12 +158,16 @@ async function start() {
     const r = await call({ action: 'claim' });
     if (!r.ok) return say(r.error, 'bad');
     claimed(r.secret);
+    github({ ready: false });
     return say('This server is yours now. ' + (BACK ? 'Go back to the app to finish.' : 'Copy the address and app secret into your Hexmarch app.'), 'ok');
   }
   if (mine) {
     const r = await call({ action: 'check', secret: mine });
     if (r.ok) {
       claimed(mine);
+      github(r.github);
+      if (hash.get('github-error')) return say('GitHub: ' + hash.get('github-error'), 'bad');
+      if (hash.get('github') === 'ready') return say('Your GitHub App is ready. Scribe can now publish to the repos you picked.', 'ok');
       return say('This server is yours, and this browser holds its app secret.', 'ok');
     }
   }
@@ -141,6 +183,7 @@ document.addEventListener('click', async (e) => {
     await navigator.clipboard.writeText($(copy).value);
     say('Copied.', 'ok');
   }
+  if (e.target.id === 'gh-create') return createGithubApp().catch((err) => say(err.message, 'bad'));
   if (e.target.id === 'show') {
     const s = $('secret');
     s.type = s.type === 'password' ? 'text' : 'password';
