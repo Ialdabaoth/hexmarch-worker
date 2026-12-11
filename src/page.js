@@ -18,7 +18,9 @@ export function allowedReturn(env, value) {
 
 export function setupPage(env, url) {
   const back = allowedReturn(env, url.searchParams.get('return'));
-  const html = PAGE.replace('__BACK__', JSON.stringify(back).replace(/</g, '\\u003c'));
+  const apps = typeof env.APPS === 'string' && env.APPS ? env.APPS : 'https://ialdabaoth.github.io/Hexmarch/';
+  const scribe = new URL('scribe/', apps.endsWith('/') ? apps : apps + '/').href;
+  const html = PAGE.replace('__BACK__', JSON.stringify(back).replace(/</g, '\\u003c')).replace('__SCRIBE__', JSON.stringify(scribe).replace(/</g, '\\u003c'));
   return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -100,6 +102,7 @@ const PAGE = `<!DOCTYPE html>
 
 <script>
 const BACK = __BACK__;
+const SCRIBE = __SCRIBE__;
 const KEY = 'hexmarch-table-secret';
 const $ = (id) => document.getElementById(id);
 
@@ -181,11 +184,11 @@ function claimed(secret) {
   $('addr').value = location.origin;
   $('secret').value = secret;
   $('keys').hidden = false;
-  if (BACK) {
-    const a = $('back');
-    a.href = BACK + '#table=' + encodeURIComponent(location.origin) + '&secret=' + encodeURIComponent(secret);
-    a.hidden = false;
-  }
+  // Back to the app that sent the referee here, or (opened from Cloudflare's Visit button) on to Scribe.
+  const a = $('back');
+  a.href = (BACK || SCRIBE) + '#table=' + encodeURIComponent(location.origin) + '&secret=' + encodeURIComponent(secret);
+  a.textContent = BACK ? 'Back to the app' : 'Open Scribe';
+  a.hidden = false;
 }
 
 async function start() {
@@ -200,7 +203,7 @@ async function start() {
     claimed(r.secret);
     github({ ready: false });
     discord({ ready: false });
-    return say('This server is yours now. ' + (BACK ? 'Go back to the app to finish.' : 'Copy the address and app secret into your Hexmarch app.'), 'ok');
+    return say('This server is yours now. ' + (BACK ? 'Go back to the app to finish.' : 'Press Open Scribe to finish there, on this device.'), 'ok');
   }
   if (mine) {
     const r = await call({ action: 'check', secret: mine });
