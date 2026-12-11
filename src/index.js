@@ -21,6 +21,7 @@ import { discordChannels, discordForget, discordSetup, discordStatus, discordWeb
 import { publish, serveFile } from './files.js';
 import { githubCreated, githubInstalled, githubRepos, githubStart, githubStatus, githubToken } from './github.js';
 import { setupPage } from './page.js';
+import { sharedFetch } from './shared.js';
 import { FORMAT, VERSION } from './version.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
@@ -43,6 +44,8 @@ const OWNER = {
 
 export default {
   async fetch(request, env, ctx) {
+    // The shared Hexmarch server (many tables in one Worker) has its own routes: shared.js.
+    if (env.SHARED === 'true') return sharedFetch(request, env, ctx);
     const url = new URL(request.url);
     try {
       await checkReset(env);

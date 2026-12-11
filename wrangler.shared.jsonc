@@ -1,0 +1,22 @@
+// The SHARED Hexmarch table server (src/shared.js): one Worker, run by Hexmarch on Heph's Cloudflare account, holding
+// many referees' tables. Deploy with: node scripts/deploy.mjs -c wrangler.shared.jsonc
+// Then add the shared Discord bot's secrets (Settings > Variables and Secrets): DISCORD_TOKEN, DISCORD_CLIENT_SECRET.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hexmarch-shared",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "kv_namespaces": [{ "binding": "TABLE" }],
+  // At most 10 new tables a minute from one address.
+  "ratelimits": [{ "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "vars": {
+    "SHARED": "true",
+    "APPS": "https://ialdabaoth.github.io/Hexmarch/",
+    // The shared Hexmarch Discord application (not secret): its id and public key, from the Developer Portal.
+    "DISCORD_APP_ID": "",
+    "DISCORD_PUBLIC_KEY": ""
+  }
+}

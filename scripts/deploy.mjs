@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 
 const out = [];
 const code = await new Promise((done) => {
-  const p = spawn('npx', ['wrangler', 'deploy'], { stdio: ['inherit', 'pipe', 'inherit'] });
+  const p = spawn('npx', ['wrangler', 'deploy', ...process.argv.slice(2)], { stdio: ['inherit', 'pipe', 'inherit'] });
   p.stdout.on('data', (b) => (process.stdout.write(b), out.push(String(b))));
   p.on('close', done);
 });

@@ -178,7 +178,7 @@ export async function interactions(request, env) {
   return reply({ type: 4, data: { content: "Hexmarch doesn't answer commands yet.", flags: 64 } });
 }
 
-async function signed(publicKey, sig, ts, body) {
+export async function signed(publicKey, sig, ts, body) {
   if (!/^[0-9a-f]{64}$/i.test(publicKey) || !/^[0-9a-f]{128}$/i.test(sig) || !ts) return false;
   try {
     const key = await crypto.subtle.importKey('raw', hex(publicKey), { name: 'Ed25519' }, false, ['verify']);
