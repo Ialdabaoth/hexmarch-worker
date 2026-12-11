@@ -16,7 +16,7 @@
     "SHARED": "true",
     "APPS": "https://ialdabaoth.github.io/Hexmarch/",
     // The shared Hexmarch Discord application (not secret): its id and public key, from the Developer Portal.
-    "DISCORD_APP_ID": "",
-    "DISCORD_PUBLIC_KEY": ""
+    "DISCORD_APP_ID": "1570405093826756648",
+    "DISCORD_PUBLIC_KEY": "5c64f014ff150acb45d67d59386bab3788366c753019f4d4e75ea67724062587"
   }
 }
