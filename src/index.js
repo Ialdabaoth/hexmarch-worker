@@ -45,7 +45,8 @@ const OWNER = {
 export default {
   async fetch(request, env, ctx) {
     // The shared Hexmarch server (many tables in one Worker) has its own routes: shared.js.
-    if (env.SHARED === 'true') return sharedFetch(request, env, ctx);
+    // Also by its address, so a build that deployed it with the ordinary config still runs it shared.
+    if (env.SHARED === 'true' || new URL(request.url).hostname.startsWith('hexmarch-shared.')) return sharedFetch(request, env, ctx);
     const url = new URL(request.url);
     try {
       await checkReset(env);

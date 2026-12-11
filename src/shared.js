@@ -23,7 +23,11 @@ const TABLE = /^[a-z0-9]{12}$/;
 const ID = /^\d{15,21}$/;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 
-export async function sharedFetch(request, env, ctx) {
+// The Hexmarch Discord application (public values; wrangler.shared.jsonc sets them too).
+const HEXMARCH_APP = { DISCORD_APP_ID: '1570405093826756648', DISCORD_PUBLIC_KEY: '5c64f014ff150acb45d67d59386bab3788366c753019f4d4e75ea67724062587' };
+
+export async function sharedFetch(request, given, ctx) {
+  const env = { ...given, DISCORD_APP_ID: given.DISCORD_APP_ID || HEXMARCH_APP.DISCORD_APP_ID, DISCORD_PUBLIC_KEY: given.DISCORD_PUBLIC_KEY || HEXMARCH_APP.DISCORD_PUBLIC_KEY };
   const url = new URL(request.url);
   try {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
