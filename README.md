@@ -12,6 +12,7 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 
 ### If something goes wrong
 
+- **Deploying again says the KV namespace "already exists":** deleting a Worker leaves its storage behind. For a fresh server, delete the old one under **Storage & Databases › Workers KV** first (it holds the old secret and keys); picking it instead keeps the old server's claim.
 - **The address says "There is nothing here yet" or doesn't open:** Cloudflare may have left its workers.dev address switched off. In the Cloudflare dashboard open **Workers & Pages**, pick this Worker, then **Settings › Domains & Routes**, and press **Enable** beside **workers.dev**.
 - **Someone else might have the secret:** press **New secret** on the setup page. The old one stops working at once.
 - **The page says "already claimed" and it wasn't you, or you lost the secret:** in the Cloudflare dashboard, open this Worker › Settings › Variables and Secrets, add a variable `RESET` with any new value, and Deploy. Open the setup page again to claim it. Use a different value for each later reset.
