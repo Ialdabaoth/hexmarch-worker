@@ -2,7 +2,7 @@
 // The KV namespace below has no id on purpose: Cloudflare creates it on the first deploy.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "hexmarch-table",
+  "name": "hexmarch-worker",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,

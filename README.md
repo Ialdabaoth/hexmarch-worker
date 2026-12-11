@@ -7,11 +7,12 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 ## Setting it up
 
 1. Press **Deploy to Cloudflare** above (Hexmarch's front page links here too). Sign in to Cloudflare or make a free account. The first time, it says **Connect a Git account to continue**: press **Connect**, pick **GitHub**, and install Cloudflare's app on your GitHub account (Install & Authorize), so Cloudflare can copy this template into a new repository of yours. Back on the deploy page, keep the suggested name and press **Deploy**. Cloudflare makes the repository, creates the storage the server needs, and runs it.
-2. Open your Worker's address (`https://hexmarch-table.<you>.workers.dev`). **The first browser to open it claims it**: it gets the app secret, and every later claim is refused. Open it straight away, from the device you use Scribe on.
+2. Open your Worker's address (`https://hexmarch-worker.<you>.workers.dev`). **The first browser to open it claims it**: it gets the app secret, and every later claim is refused. Open it straight away, from the device you use Hexmarch on.
 3. Press **Open Hexmarch** (or **Back to the app**, if an app sent you): it hands the address and app secret to your Hexmarch apps on this device. Nothing to copy.
 
 ### If something goes wrong
 
+- **The address says "There is nothing here yet" or doesn't open:** Cloudflare may have left its workers.dev address switched off. In the Cloudflare dashboard open **Workers & Pages**, pick this Worker, then **Settings › Domains & Routes**, and press **Enable** beside **workers.dev**. (This happened when the Worker's name differed from the name in this template; they now match, so new deploys should not need it.)
 - **Someone else might have the secret:** press **New secret** on the setup page. The old one stops working at once.
 - **The page says "already claimed" and it wasn't you, or you lost the secret:** in the Cloudflare dashboard, open this Worker › Settings › Variables and Secrets, add a variable `RESET` with any new value, and Deploy. Open the setup page again to claim it. Use a different value for each later reset.
 
@@ -20,7 +21,8 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 | Service | What | Since |
 | --- | --- | --- |
 | Discord | **Paste your bot's token once** on the setup page (Discord has no link that makes a bot, so making the application and pressing Reset Token is the one step by hand). The server keeps the token and sets the application up: description, picture, the Message Content switch, and its interactions address. It then gives you an **Add to your server** link that already asks for the right permissions (see channels, read history, post, manage webhooks), lists the channels the bot sees, and makes webhooks for your campaign and parties. The bot says hello when it arrives in a server (Discord tells the server through its webhook events), and in the servers it is already in when you set it up, so you can see both ends working. It also reads the campaign channel's backlog, so the Companion catches up on what was posted while it was closed. | 0.1.0 |
-| GitHub | **Create my GitHub App** on the setup page makes a GitHub App of your own in one click (GitHub's form comes prefilled; press Create, then pick your campaign repo). Its key stays on this server. Scribe asks for a publish key when it publishes: GitHub expires it within the hour, and it can only change files in that one repo. | 0.1.0 |
+| Hosting | **Your campaign's files live here.** Hexmarch publishes `campaign.json` and `snapshot.json` to this server, and players' apps read them from `https://<your worker>/c/<campaign>/campaign.json`. No GitHub account or repository needed. | 0.2.0 |
+| GitHub (optional) | For a campaign kept in a GitHub repository instead, as shared or multi-referee tables may want: **Create my GitHub App** on the setup page makes a GitHub App of your own in one click (GitHub's form comes prefilled; press Create, then pick your campaign repo). Its key stays on this server. Hexmarch asks for a publish key when it publishes: GitHub expires it within the hour, and it can only change files in that one repo. | 0.1.0 |
 
 Coming, in order: slash commands and roll buttons; a stream overlay page; Twitch.
 

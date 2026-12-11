@@ -8,15 +8,17 @@
 // Routes:
 //   GET  /      the setup page (claims the Worker on the first visit)
 //   GET  /api   status, for anyone: {ok, format, version, claimed}
+//   GET  /c/<campaign>/<file>   a published campaign's files, for players' apps (files.js)
 //   GET  /github/created, /github/installed   where GitHub sends the referee back while making their GitHub App
 //   POST /discord   Discord's signed calls (its check of the interactions address; commands and buttons later)
 //   POST /discord/events   Discord's signed webhook events: the bot added to a server says hello there
 //   POST /api   the apps' calls: {action, secret, ...} as plain text, so browsers send it without a CORS preflight.
 //               Open: status, claim. With the secret: check, rotate, messages (the Discord backlog),
-//               github-start, github-token (Scribe's 1-hour publish key), github-repos,
+//               publish (a campaign's files, kept here for players), github-start, github-token (Scribe's 1-hour publish key), github-repos,
 //               discord-setup, discord-forget, discord-channels, discord-webhook.
 import { claim, checkReset, isClaimed, rotate, verify } from './claim.js';
 import { discordChannels, discordForget, discordSetup, discordStatus, discordWebhook, events, interactions, messages } from './discord.js';
+import { publish, serveFile } from './files.js';
 import { githubCreated, githubInstalled, githubRepos, githubStart, githubStatus, githubToken } from './github.js';
 import { setupPage } from './page.js';
 import { FORMAT, VERSION } from './version.js';
@@ -29,6 +31,7 @@ const OWNER = {
   check: async (q, env) => ({ ok: true, github: await githubStatus(env), discord: await discordStatus(env) }),
   rotate: (q, env) => rotate(env),
   messages: (q, env) => messages(q, env),
+  publish: (q, env) => publish(q, env),
   'discord-setup': (q, env, req) => discordSetup(q, env, new URL(req.url).origin),
   'discord-forget': (q, env) => discordForget(env),
   'discord-channels': (q, env) => discordChannels(q, env),
@@ -48,6 +51,7 @@ export default {
         if (url.pathname === '/') return setupPage(env, url);
         if (url.pathname === '/github/created') return githubCreated(env, url);
         if (url.pathname === '/github/installed') return githubInstalled(env, url);
+        if (url.pathname.startsWith('/c/')) return (await serveFile(env, url.pathname, CORS)) ?? json({ ok: false, error: 'not found' }, 404);
       }
       if (url.pathname === '/discord' && request.method === 'POST') return interactions(request, env);
       if (url.pathname === '/discord/events' && request.method === 'POST') return events(request, env, ctx);
