@@ -204,7 +204,11 @@ async function start() {
     claimed(r.secret);
     github({ ready: false });
     discord({ ready: false });
-    return say('This server is yours now. ' + (BACK ? 'Go back to the app to finish.' : 'Press Open Hexmarch to finish there, on this device.'), 'ok');
+    // Straight on to the app (Heph 2026-12-11: as close to one button as Cloudflare allows): the referee only
+    // has to arrive here; the address and secret travel in the link's # part, which never reaches a server.
+    say('This server is yours now. Taking you to ' + (BACK ? 'the app' : 'Hexmarch') + '…', 'ok');
+    setTimeout(() => location.assign($('back').href), 1500);
+    return;
   }
   if (mine) {
     const r = await call({ action: 'check', secret: mine });
