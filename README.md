@@ -7,12 +7,12 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 ## Setting it up
 
 1. Press **Deploy to Cloudflare** above (Hexmarch's front page links here too). Sign in to Cloudflare or make a free account. The first time, it says **Connect a Git account to continue**: press **Connect**, pick **GitHub**, and install Cloudflare's app on your GitHub account (Install & Authorize), so Cloudflare can copy this template into a new repository of yours. Back on the deploy page, keep the suggested name and press **Deploy**. Cloudflare makes the repository, creates the storage the server needs, and runs it.
-2. Open your Worker's address (`https://hexmarch-worker.<you>.workers.dev`). **The first browser to open it claims it**: it gets the app secret, and every later claim is refused. Open it straight away, from the device you use Hexmarch on.
+2. Open your Worker's address (`https://hexmarch-table.<you>.workers.dev`). **The first browser to open it claims it**: it gets the app secret, and every later claim is refused. Open it straight away, from the device you use Hexmarch on.
 3. Press **Open Hexmarch** (or **Back to the app**, if an app sent you): it hands the address and app secret to your Hexmarch apps on this device. Nothing to copy.
 
 ### If something goes wrong
 
-- **The address says "There is nothing here yet" or doesn't open:** Cloudflare may have left its workers.dev address switched off. In the Cloudflare dashboard open **Workers & Pages**, pick this Worker, then **Settings › Domains & Routes**, and press **Enable** beside **workers.dev**. (This happened when the Worker's name differed from the name in this template; they now match, so new deploys should not need it.)
+- **The address says "There is nothing here yet" or doesn't open:** Cloudflare may have left its workers.dev address switched off. In the Cloudflare dashboard open **Workers & Pages**, pick this Worker, then **Settings › Domains & Routes**, and press **Enable** beside **workers.dev**.
 - **Someone else might have the secret:** press **New secret** on the setup page. The old one stops working at once.
 - **The page says "already claimed" and it wasn't you, or you lost the secret:** in the Cloudflare dashboard, open this Worker › Settings › Variables and Secrets, add a variable `RESET` with any new value, and Deploy. Open the setup page again to claim it. Use a different value for each later reset.
 

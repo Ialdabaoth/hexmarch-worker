@@ -1,5 +1,5 @@
 {
-  "name": "hexmarch-worker",
+  "name": "hexmarch-table",
   "version": "0.1.0",
   "private": true,
   "description": "Hexmarch table server: the referee's own Cloudflare Worker for the Hexmarch apps",
