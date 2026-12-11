@@ -6,9 +6,9 @@ Your own small server for your [Hexmarch](https://ialdabaoth.github.io/Hexmarch/
 
 ## Setting it up
 
-1. Press **Deploy to Cloudflare** above (Scribe's Hosting step links here too). Sign in to Cloudflare or make a free account. The first time, it says **Connect a Git account to continue**: press **Connect**, pick **GitHub**, and install Cloudflare's app on your GitHub account (Install & Authorize), so Cloudflare can copy this template into a new repository of yours. Back on the deploy page, keep the suggested name and press **Deploy**. Cloudflare makes the repository, creates the storage the server needs, and runs it.
+1. Press **Deploy to Cloudflare** above (Hexmarch's front page links here too). Sign in to Cloudflare or make a free account. The first time, it says **Connect a Git account to continue**: press **Connect**, pick **GitHub**, and install Cloudflare's app on your GitHub account (Install & Authorize), so Cloudflare can copy this template into a new repository of yours. Back on the deploy page, keep the suggested name and press **Deploy**. Cloudflare makes the repository, creates the storage the server needs, and runs it.
 2. Open your Worker's address (`https://hexmarch-table.<you>.workers.dev`). **The first browser to open it claims it**: it gets the app secret, and every later claim is refused. Open it straight away, from the device you use Scribe on.
-3. Copy the server address and app secret into Scribe, or press **Back to the app** if Scribe sent you.
+3. Press **Open Hexmarch** (or **Back to the app**, if an app sent you): it hands the address and app secret to your Hexmarch apps on this device. Nothing to copy.
 
 ### If something goes wrong
 
