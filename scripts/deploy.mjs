@@ -4,9 +4,13 @@
 // prints the server's address where the build log ends.
 import { spawn } from 'node:child_process';
 
+// The shared Hexmarch server is this same repository deployed under the name hexmarch-shared: Cloudflare's builds
+// say which Worker they deploy (WRANGLER_CI_OVERRIDE_NAME), so that one gets the shared config by itself.
+const args = process.argv.slice(2);
+if (process.env.WRANGLER_CI_OVERRIDE_NAME === 'hexmarch-shared' && !args.includes('-c')) args.push('-c', 'wrangler.shared.jsonc');
 const out = [];
 const code = await new Promise((done) => {
-  const p = spawn('npx', ['wrangler', 'deploy', ...process.argv.slice(2)], { stdio: ['inherit', 'pipe', 'inherit'] });
+  const p = spawn('npx', ['wrangler', 'deploy', ...args], { stdio: ['inherit', 'pipe', 'inherit'] });
   p.stdout.on('data', (b) => (process.stdout.write(b), out.push(String(b))));
   p.on('close', done);
 });
